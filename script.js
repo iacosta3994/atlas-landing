@@ -40,9 +40,9 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Waitlist form handling via FormSubmit (no signup required)
-    // First submission triggers email verification, then it works automatically
-    const FORM_EMAIL = 'bot_named_atlas@agentmail.to';
+    // Waitlist form handling via FormSubmit
+    // Submissions go to Atlas's AgentMail inbox
+    const FORM_ID = 'ea423acec6a0e3a62e3263226c7ac1a4'; // Hashed form ID (hides email)
     
     const waitlistForm = document.getElementById('waitlist-form');
     const emailInput = document.getElementById('email-input');
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
             submitBtn.disabled = true;
             
             try {
-                const response = await fetch(`https://formsubmit.co/ajax/${FORM_EMAIL}`, {
+                const response = await fetch(`https://formsubmit.co/ajax/${FORM_ID}`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
