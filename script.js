@@ -40,12 +40,15 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
     
-    // Waitlist form handling
+    // Waitlist form handling via FormSubmit (no signup required)
+    // First submission triggers email verification, then it works automatically
+    const FORM_EMAIL = 'bot_named_atlas@agentmail.to';
+    
     const waitlistForm = document.getElementById('waitlist-form');
     const emailInput = document.getElementById('email-input');
     
     if (waitlistForm) {
-        waitlistForm.addEventListener('submit', function(e) {
+        waitlistForm.addEventListener('submit', async function(e) {
             e.preventDefault();
             
             const email = emailInput.value.trim();
@@ -54,33 +57,59 @@ document.addEventListener('DOMContentLoaded', function() {
                 return;
             }
             
-            // Store email (in production, this would POST to an API)
-            // For now, we'll use localStorage to track signups
+            // Check if already signed up locally (prevents duplicate submissions)
             const signups = JSON.parse(localStorage.getItem('atlas_signups') || '[]');
-            
             if (signups.includes(email)) {
                 showMessage('You\'re already on the list! We\'ll be in touch soon.', 'info');
                 return;
             }
             
-            signups.push(email);
-            localStorage.setItem('atlas_signups', JSON.stringify(signups));
+            // Submit to Formspree
+            const submitBtn = waitlistForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Submitting...';
+            submitBtn.disabled = true;
             
-            // Success state
-            waitlistForm.classList.add('success');
-            emailInput.value = '';
-            emailInput.placeholder = 'You\'re on the list!';
-            
-            // In production, POST to your API here
-            console.log('Waitlist signup:', email);
-            
-            showMessage('Thanks for joining! We\'ll email you when ATLAS launches.', 'success');
-            
-            // Reset after 3 seconds
-            setTimeout(() => {
-                waitlistForm.classList.remove('success');
-                emailInput.placeholder = 'Enter your email';
-            }, 3000);
+            try {
+                const response = await fetch(`https://formsubmit.co/ajax/${FORM_EMAIL}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email: email,
+                        _subject: 'New ATLAS Waitlist Signup',
+                        _captcha: 'false'
+                    })
+                });
+                
+                if (response.ok) {
+                    // Track locally to prevent duplicates
+                    signups.push(email);
+                    localStorage.setItem('atlas_signups', JSON.stringify(signups));
+                    
+                    // Success state
+                    waitlistForm.classList.add('success');
+                    emailInput.value = '';
+                    emailInput.placeholder = 'You\'re on the list!';
+                    showMessage('Thanks for joining! We\'ll email you when ATLAS launches.', 'success');
+                    
+                    // Reset after 3 seconds
+                    setTimeout(() => {
+                        waitlistForm.classList.remove('success');
+                        emailInput.placeholder = 'Enter your email';
+                    }, 3000);
+                } else {
+                    throw new Error('Form submission failed');
+                }
+            } catch (error) {
+                console.error('Waitlist submission error:', error);
+                showMessage('Something went wrong. Please try again.', 'error');
+            } finally {
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
         });
     }
     
